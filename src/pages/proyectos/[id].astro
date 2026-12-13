@@ -2,12 +2,14 @@
 // Página de detalle de cada proyecto del portfolio
 import Layout from '../../layouts/Layout.astro';
 import { getCollection, render } from 'astro:content';
-import { Image } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import { Icon } from 'astro-icon/components';
 import type { CollectionEntry } from 'astro:content';
 import { SITE_TITLE } from '../../consts';
 import ProyectosRelacionados from '../../components/ProyectosRelacionados.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
+import PlaceholderImage from '../../assets/Placeholder.svg';
+import { normalizarUrlExterna } from '../../data/contacto';
 
 export async function getStaticPaths() {
     const proyectos = await getCollection('proyectos');
@@ -17,45 +19,140 @@ export async function getStaticPaths() {
     }));
 }
 
+interface Props {
+    proyecto: CollectionEntry<'proyectos'>;
+}
+
 const { proyecto } = Astro.props;
 const { Content } = await render(proyecto);
+
+const imagenPrincipal = proyecto.data.imagenPrincipal ?? PlaceholderImage;
+const imagenesRaw = [
+    imagenPrincipal,
+    ...(proyecto.data.imagenesSecundarias || []),
+].filter((img, idx, arr) => arr.findIndex((other) => other.src === img.src) === idx);
+
+const imagenesOptimizadas = await Promise.all(
+    imagenesRaw.map(async (img) => {
+        const esSvg = img.format === 'svg';
+        const anchoObjetivo = esSvg ? img.width : Math.min(1200, img.width);
+        const altoObjetivo = esSvg
+            ? img.height
+            : Math.max(1, Math.round((img.height * anchoObjetivo) / img.width));
+        const principal = esSvg
+            ? { src: img.src }
+            : await getImage({ src: img, width: anchoObjetivo, format: 'webp' });
+        const miniatura = esSvg
+            ? { src: img.src }
+            : await getImage({ src: img, width: 180, height: 180, format: 'webp' });
+        return {
+            fullSrc: principal.src,
+            thumbSrc: miniatura.src,
+            width: anchoObjetivo,
+            height: altoObjetivo,
+        };
+    })
+);
+
+const urlDemoSegura = normalizarUrlExterna(proyecto.data.urlDemo);
+const urlCodigoSegura = normalizarUrlExterna(proyecto.data.urlCodigo);
+
+const descripcionLimpia = (proyecto.data.descripcion || '').replace(/\s+/g, ' ').trim();
+const descripcionSeo = descripcionLimpia
+    ? descripcionLimpia.length > 160
+        ? `${descripcionLimpia.slice(0, 157).replace(/\s+\S*$/, '')}...`
+        : descripcionLimpia
+    : `Proyecto ${proyecto.data.nombre} en el portafolio de ${SITE_TITLE}.`;
 ---
-<Layout title={`${proyecto.data.nombre} | ${SITE_TITLE}`} description={proyecto.data.descripcion} image={proyecto.data.imagenPrincipal}>
-    <main class="container mx-auto p-4 py-8">
+<Layout title={`${proyecto.data.nombre} | ${SITE_TITLE}`} description={descripcionSeo} image={imagenPrincipal}>
+    <main class="container mx-auto p-4 py-8 max-w-6xl">
         <div class="text-sm breadcrumbs mb-8">
             <ul>
                 <li><a href="/">Inicio</a></li>
-                <li><a href="/proyectos">Proyectos</a></li>
+                <li><a href="/proyectos/">Proyectos</a></li>
                 <li>{proyecto.data.nombre}</li>
             </ul>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
-            <!-- Columna Izquierda: Galería Interactiva -->
-            <div class="flex flex-col gap-4">
-                <Image
-                    id="imagen-principal"
-                    src={proyecto.data.imagenPrincipal}
-                    alt={proyecto.data.nombre}
-                    class="rounded-2xl shadow-xl w-full object-cover aspect-video md:aspect-square transition-opacity duration-300"
-                />
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-start">
+            <!-- Columna Izquierda: Galería Interactiva con Lightbox -->
+            <div class="flex flex-col gap-4" data-proyecto-galeria>
+                <div class="relative rounded-2xl overflow-hidden shadow-xl bg-base-200 aspect-video md:aspect-square">
+                    <img
+                        id="imagen-principal"
+                        src={imagenesOptimizadas[0].fullSrc}
+                        width={imagenesOptimizadas[0].width}
+                        height={imagenesOptimizadas[0].height}
+                        alt={proyecto.data.nombre}
+                        loading="eager"
+                        fetchpriority="high"
+                        class="w-full h-full object-cover cursor-zoom-in transition-opacity duration-200"
+                    />
+
+                    <button
+                        type="button"
+                        id="btn-ampliar-imagen"
+                        class="btn btn-circle btn-sm bg-base-100/85 hover:bg-base-100 border-0 shadow-md absolute top-3 right-3"
+                        aria-label="Ver imagen en pantalla completa"
+                        title="Ampliar imagen"
+                    >
+                        <Icon name="tabler:maximize" class="w-4 h-4" />
+                    </button>
+
+                    {imagenesOptimizadas.length > 1 && (
+                        <>
+                            <button
+                                type="button"
+                                id="btn-galeria-prev"
+                                class="btn btn-circle btn-sm bg-base-100/85 hover:bg-base-100 border-0 shadow-md absolute left-3 top-1/2 -translate-y-1/2"
+                                aria-label="Imagen anterior"
+                            >
+                                <Icon name="tabler:chevron-left" class="w-5 h-5" />
+                            </button>
+                            <button
+                                type="button"
+                                id="btn-galeria-next"
+                                class="btn btn-circle btn-sm bg-base-100/85 hover:bg-base-100 border-0 shadow-md absolute right-3 top-1/2 -translate-y-1/2"
+                                aria-label="Imagen siguiente"
+                            >
+                                <Icon name="tabler:chevron-right" class="w-5 h-5" />
+                            </button>
+                            <span
+                                id="galeria-contador"
+                                class="badge bg-neutral/90 text-neutral-content border-0 font-semibold text-xs absolute bottom-3 right-3 shadow-md"
+                            >
+                                1 / {imagenesOptimizadas.length}
+                            </span>
+                        </>
+                    )}
+                </div>
+
                 <!-- Galería de miniaturas -->
-                {proyecto.data.imagenesSecundarias && proyecto.data.imagenesSecundarias.length > 0 && (
-                    <div class="flex gap-2 overflow-x-auto pb-2" id="galeria-miniaturas">
-                        <!-- La foto principal como primera miniatura (activa por defecto) -->
-                        <button class="miniatura-btn border-2 border-primary rounded-lg overflow-hidden flex-shrink-0 opacity-100 cursor-pointer">
-                            <Image
-                                src={proyecto.data.imagenPrincipal}
-                                alt="Miniatura principal"
-                                class="w-20 h-20 sm:w-24 sm:h-24 object-cover"
-                            />
-                        </button>
-                        <!-- El resto de las fotos secundarias -->
-                        {proyecto.data.imagenesSecundarias.map((img: any, index: number) => (
-                            <button class="miniatura-btn border-2 border-transparent rounded-lg overflow-hidden flex-shrink-0 opacity-60 hover:opacity-100 transition-all cursor-pointer">
-                                <Image
-                                    src={img}
-                                    alt={`Vista ${index + 2} de ${proyecto.data.nombre}`}
+                {imagenesOptimizadas.length > 1 && (
+                    <div class="flex gap-2.5 overflow-x-auto pb-2 no-scrollbar" id="galeria-miniaturas">
+                        {imagenesOptimizadas.map((img, index) => (
+                            <button
+                                type="button"
+                                data-galeria-index={index}
+                                data-galeria-src={img.fullSrc}
+                                data-galeria-width={img.width}
+                                data-galeria-height={img.height}
+                                data-galeria-alt={index === 0 ? proyecto.data.nombre : `Vista ${index + 1} de ${proyecto.data.nombre}`}
+                                class:list={[
+                                    'miniatura-btn border-2 rounded-xl overflow-hidden flex-shrink-0 transition-all cursor-pointer',
+                                    index === 0
+                                        ? 'border-primary opacity-100'
+                                        : 'border-transparent opacity-60 hover:opacity-100',
+                                ]}
+                                aria-label={`Ver vista ${index + 1} de ${proyecto.data.nombre}`}
+                                aria-current={index === 0 ? 'true' : 'false'}
+                            >
+                                <img
+                                    src={img.thumbSrc}
+                                    width={96}
+                                    height={96}
+                                    alt={`Vista ${index + 1} de ${proyecto.data.nombre}`}
+                                    loading="lazy"
                                     class="w-20 h-20 sm:w-24 sm:h-24 object-cover"
                                 />
                             </button>
@@ -71,7 +168,7 @@ const { Content } = await render(proyecto);
                         <span class="badge badge-accent badge-lg">Destacado</span>
                     )}
                     {proyecto.data.categorias.map((cat: string) => (
-                        <a href={`/proyectos?categoria=${encodeURIComponent(cat)}`} class="badge badge-lg badge-primary">{cat}</a>
+                        <a href={`/proyectos/?categoria=${encodeURIComponent(cat)}`} class="badge badge-lg badge-primary">{cat}</a>
                     ))}
                 </div>
 
@@ -108,7 +205,7 @@ const { Content } = await render(proyecto);
                         <div class="flex flex-wrap gap-2">
                             {proyecto.data.herramientas.map((herramienta: string) => (
                                 <a
-                                    href={`/proyectos?herramienta=${encodeURIComponent(herramienta)}`}
+                                    href={`/proyectos/?herramienta=${encodeURIComponent(herramienta)}`}
                                     class="badge badge-outline badge-lg hover:badge-secondary transition-colors"
                                 >
                                     {herramienta}
@@ -120,9 +217,9 @@ const { Content } = await render(proyecto);
 
                 <!-- Botones de Acción: Demo y Código Fuente -->
                 <div class="flex flex-col sm:flex-row gap-4 mb-10">
-                    {proyecto.data.urlDemo ? (
+                    {urlDemoSegura ? (
                         <a
-                            href={proyecto.data.urlDemo}
+                            href={urlDemoSegura}
                             target="_blank"
                             rel="noopener noreferrer"
                             class="btn btn-primary btn-lg flex-1 shadow-lg hover:shadow-primary/40 transition-shadow"
@@ -131,15 +228,15 @@ const { Content } = await render(proyecto);
                             Ver Demo / Proyecto
                         </a>
                     ) : (
-                        <button class="btn btn-disabled btn-lg flex-1" disabled>
+                        <button type="button" class="btn btn-disabled btn-lg flex-1" disabled>
                             <Icon name="tabler:external-link-off" class="w-6 h-6" />
                             Demo no disponible
                         </button>
                     )}
 
-                    {proyecto.data.urlCodigo ? (
+                    {urlCodigoSegura ? (
                         <a
-                            href={proyecto.data.urlCodigo}
+                            href={urlCodigoSegura}
                             target="_blank"
                             rel="noopener noreferrer"
                             class="btn btn-outline btn-lg flex-1"
@@ -148,14 +245,14 @@ const { Content } = await render(proyecto);
                             Código Fuente
                         </a>
                     ) : (
-                        <button class="btn btn-disabled btn-lg flex-1" disabled>
+                        <button type="button" class="btn btn-disabled btn-lg flex-1" disabled>
                             <Icon name="tabler:code-off" class="w-6 h-6" />
                             Código privado / N/A
                         </button>
                     )}
                 </div>
 
-                <div class="divider">Acerca del proyecto</div>
+                <h2 class="divider text-base font-semibold">Acerca del proyecto</h2>
                 <article class="prose prose-base sm:prose-lg text-base-content max-w-none">
                     <Content />
                 </article>
@@ -168,28 +265,154 @@ const { Content } = await render(proyecto);
             idActual={proyecto.id}
         />
     </main>
+
+    <!-- Lightbox para ver imágenes en tamaño completo -->
+    <dialog id="modal-lightbox-proyecto" class="modal" aria-label={`Vista ampliada de ${proyecto.data.nombre}`}>
+        <div class="modal-box max-w-5xl w-11/12 p-3 sm:p-4 bg-base-100 relative">
+            <form method="dialog">
+                <button
+                    class="btn btn-sm btn-circle btn-neutral absolute right-3 top-3 z-10"
+                    aria-label="Cerrar imagen"
+                >
+                    <Icon name="tabler:x" class="w-4 h-4" />
+                </button>
+            </form>
+            <div class="relative flex items-center justify-center bg-base-200 rounded-xl overflow-hidden">
+                <img
+                    id="lightbox-imagen"
+                    src={imagenesOptimizadas[0].fullSrc}
+                    width={imagenesOptimizadas[0].width}
+                    height={imagenesOptimizadas[0].height}
+                    alt={proyecto.data.nombre}
+                    loading="lazy"
+                    class="max-h-[80vh] h-auto w-auto max-w-full object-contain"
+                />
+                {imagenesOptimizadas.length > 1 && (
+                    <>
+                        <button
+                            type="button"
+                            id="lightbox-prev"
+                            class="btn btn-circle btn-sm bg-base-100/85 hover:bg-base-100 border-0 shadow-md absolute left-3 top-1/2 -translate-y-1/2"
+                            aria-label="Imagen anterior"
+                        >
+                            <Icon name="tabler:chevron-left" class="w-5 h-5" />
+                        </button>
+                        <button
+                            type="button"
+                            id="lightbox-next"
+                            class="btn btn-circle btn-sm bg-base-100/85 hover:bg-base-100 border-0 shadow-md absolute right-3 top-1/2 -translate-y-1/2"
+                            aria-label="Imagen siguiente"
+                        >
+                            <Icon name="tabler:chevron-right" class="w-5 h-5" />
+                        </button>
+                    </>
+                )}
+            </div>
+            {imagenesOptimizadas.length > 1 && (
+                <p id="lightbox-contador" class="text-center text-sm opacity-70 mt-2 font-medium">
+                    1 / {imagenesOptimizadas.length}
+                </p>
+            )}
+        </div>
+        <form method="dialog" class="modal-backdrop">
+            <button>Cerrar</button>
+        </form>
+    </dialog>
 </Layout>
-<!-- Script para la galería interactiva -->
-<script is:inline>
-    document.addEventListener('DOMContentLoaded', () => {
-        const imagenPrincipal = document.getElementById('imagen-principal');
-        const botonesMiniatura = document.querySelectorAll('.miniatura-btn');
-        if (imagenPrincipal && botonesMiniatura.length > 0) {
-            botonesMiniatura.forEach(boton => {
-                boton.addEventListener('click', function() {
-                    const imgAdentro = this.querySelector('img');
-                    if (imgAdentro) {
-                        imagenPrincipal.src = imgAdentro.src;
-                        imagenPrincipal.srcset = imgAdentro.srcset;
-                        botonesMiniatura.forEach(b => {
-                            b.classList.remove('border-primary', 'opacity-100');
-                            b.classList.add('border-transparent', 'opacity-60');
-                        });
-                        this.classList.remove('border-transparent', 'opacity-60');
-                        this.classList.add('border-primary', 'opacity-100');
-                    }
-                });
+<script>
+    const imgPrincipal = document.getElementById('imagen-principal') as HTMLImageElement | null;
+    const miniaturas = Array.from(document.querySelectorAll<HTMLButtonElement>('.miniatura-btn'));
+    const btnPrev = document.getElementById('btn-galeria-prev');
+    const btnNext = document.getElementById('btn-galeria-next');
+    const contador = document.getElementById('galeria-contador');
+    const btnAmpliar = document.getElementById('btn-ampliar-imagen');
+
+    const modalLightbox = document.getElementById('modal-lightbox-proyecto') as HTMLDialogElement | null;
+    const lightboxImg = document.getElementById('lightbox-imagen') as HTMLImageElement | null;
+    const lightboxPrev = document.getElementById('lightbox-prev');
+    const lightboxNext = document.getElementById('lightbox-next');
+    const lightboxContador = document.getElementById('lightbox-contador');
+
+    if (imgPrincipal) {
+        const imagenes =
+            miniaturas.length > 0
+                ? miniaturas.map((btn, idx) => ({
+                      src: btn.getAttribute('data-galeria-src') || '',
+                      width: Number(btn.getAttribute('data-galeria-width')) || 0,
+                      height: Number(btn.getAttribute('data-galeria-height')) || 0,
+                      alt:
+                          btn.getAttribute('data-galeria-alt') ||
+                          (idx === 0
+                              ? imgPrincipal.getAttribute('alt') || ''
+                              : `Vista ${idx + 1} de ${imgPrincipal.getAttribute('alt') || 'proyecto'}`),
+                  }))
+                : [
+                      {
+                          src: imgPrincipal.getAttribute('src') || '',
+                          width: Number(imgPrincipal.getAttribute('width')) || 0,
+                          height: Number(imgPrincipal.getAttribute('height')) || 0,
+                          alt: imgPrincipal.getAttribute('alt') || '',
+                      },
+                  ];
+
+        let indiceActual = 0;
+
+        const actualizarImagenElemento = (
+            el: HTMLImageElement,
+            foto: { src: string; width: number; height: number; alt: string }
+        ) => {
+            el.src = foto.src;
+            el.alt = foto.alt;
+            if (foto.width > 0) el.width = foto.width;
+            if (foto.height > 0) el.height = foto.height;
+        };
+
+        const mostrarImagen = (nuevoIndice: number) => {
+            if (imagenes.length === 0) return;
+            indiceActual = (nuevoIndice + imagenes.length) % imagenes.length;
+            const foto = imagenes[indiceActual];
+            if (!foto) return;
+
+            actualizarImagenElemento(imgPrincipal, foto);
+            if (lightboxImg) actualizarImagenElemento(lightboxImg, foto);
+
+            if (contador) contador.textContent = `${indiceActual + 1} / ${imagenes.length}`;
+            if (lightboxContador) lightboxContador.textContent = `${indiceActual + 1} / ${imagenes.length}`;
+
+            miniaturas.forEach((btn, idx) => {
+                const activo = idx === indiceActual;
+                btn.classList.toggle('border-primary', activo);
+                btn.classList.toggle('opacity-100', activo);
+                btn.classList.toggle('border-transparent', !activo);
+                btn.classList.toggle('opacity-60', !activo);
+                btn.setAttribute('aria-current', activo ? 'true' : 'false');
             });
-        }
-    });
+        };
+
+        miniaturas.forEach((btn, idx) => {
+            btn.addEventListener('click', () => mostrarImagen(idx));
+        });
+
+        btnPrev?.addEventListener('click', () => mostrarImagen(indiceActual - 1));
+        btnNext?.addEventListener('click', () => mostrarImagen(indiceActual + 1));
+        lightboxPrev?.addEventListener('click', () => mostrarImagen(indiceActual - 1));
+        lightboxNext?.addEventListener('click', () => mostrarImagen(indiceActual + 1));
+
+        const abrirLightbox = () => {
+            if (modalLightbox && typeof modalLightbox.showModal === 'function') {
+                const foto = imagenes[indiceActual];
+                if (lightboxImg && foto) actualizarImagenElemento(lightboxImg, foto);
+                modalLightbox.showModal();
+            }
+        };
+
+        imgPrincipal.addEventListener('click', abrirLightbox);
+        btnAmpliar?.addEventListener('click', abrirLightbox);
+
+        document.addEventListener('keydown', (e) => {
+            if (!modalLightbox || !modalLightbox.open || imagenes.length <= 1) return;
+            if (e.key === 'ArrowLeft') mostrarImagen(indiceActual - 1);
+            if (e.key === 'ArrowRight') mostrarImagen(indiceActual + 1);
+        });
+    }
 </script>

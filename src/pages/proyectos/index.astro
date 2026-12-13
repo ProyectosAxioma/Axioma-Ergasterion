@@ -2,15 +2,20 @@
 // Página de todos los proyectos del portfolio
 import Layout from '../../layouts/Layout.astro';
 import ProyectoCard from '../../components/ProyectoCard.astro';
-import { getCollection } from 'astro:content';
+import { getCollection, type CollectionEntry } from 'astro:content';
 import { SITE_TITLE } from '../../consts';
 import { Icon } from 'astro-icon/components';
 
-const proyectos = await getCollection('proyectos');
+const proyectos = (await getCollection('proyectos')).sort((a, b) => {
+    const fechaA = a.data.fecha ? a.data.fecha.getTime() : 0;
+    const fechaB = b.data.fecha ? b.data.fecha.getTime() : 0;
+    if (fechaB !== fechaA) return fechaB - fechaA;
+    return a.data.nombre.localeCompare(b.data.nombre, 'es', { sensitivity: 'base' });
+});
 
 // Extraemos Categorías y Herramientas/Disciplinas
-const categoriasMap = new Map();
-const herramientasMap = new Map();
+const categoriasMap = new Map<string, number>();
+const herramientasMap = new Map<string, number>();
 
 proyectos.forEach((p) => {
     p.data.categorias.forEach((cat: string) => {
@@ -23,11 +28,11 @@ proyectos.forEach((p) => {
     }
 });
 
-const categoriasUnicas = Array.from(categoriasMap.entries()).sort();
-const herramientasUnicas = Array.from(herramientasMap.entries()).sort();
+const categoriasUnicas = Array.from(categoriasMap.entries()).sort((a, b) => a[0].localeCompare(b[0], 'es'));
+const herramientasUnicas = Array.from(herramientasMap.entries()).sort((a, b) => a[0].localeCompare(b[0], 'es'));
 ---
 <Layout title={`Proyectos | ${SITE_TITLE}`} description="Explora nuestro portafolio de proyectos y casos de estudio.">
-    <main class="container mx-auto px-4 py-8">
+    <main class="container mx-auto px-4 py-8 max-w-7xl">
         <div class="mb-10 text-center md:text-left">
             <h1 class="text-4xl md:text-5xl font-extrabold mb-3">Portafolio de Proyectos</h1>
             <p class="text-lg text-base-content/70 max-w-2xl">
@@ -35,108 +40,166 @@ const herramientasUnicas = Array.from(herramientasMap.entries()).sort();
             </p>
         </div>
 
-        <div class="flex flex-col md:flex-row gap-8">
-            <!-- BARRA LATERAL -->
-            <aside class="w-full md:w-64 flex-shrink-0">
-                <!-- Botón de filtros exclusivo para móviles -->
-                <button id="btn-filtros" class="btn btn-neutral w-full mb-6 md:hidden flex items-center justify-between">
-                    <span class="flex items-center gap-2">
-                        <Icon name="tabler:filter-search" class="w-6 h-6 stroke-2" />
-                        Filtrar Proyectos
-                    </span>
-                    <Icon id="icono-filtros" name="tabler:arrow-badge-down-filled" class="w-6 h-6 stroke-2 transition-transform duration-300" />
-                </button>
+        {proyectos.length > 0 ? (
+            <div class="flex flex-col md:flex-row gap-8">
+                <!-- BARRA LATERAL -->
+                <aside class="w-full md:w-64 flex-shrink-0">
+                    <!-- Botón de filtros exclusivo para móviles -->
+                    <button
+                        id="btn-filtros"
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="menu-filtros"
+                        class="btn btn-neutral w-full mb-6 md:hidden flex items-center justify-between"
+                    >
+                        <span class="flex items-center gap-2">
+                            <Icon name="tabler:filter-search" class="w-6 h-6 stroke-2" />
+                            Filtrar Proyectos
+                        </span>
+                        <Icon id="icono-filtros" name="tabler:arrow-badge-down-filled" class="w-6 h-6 stroke-2 transition-transform duration-300" />
+                    </button>
 
-                <!-- Contenedor que se oculta en móvil (hidden) y siempre se ve en PC (md:block) -->
-                <div id="menu-filtros" class="hidden md:block">
-                    <h2 class="text-xl font-bold mb-4 border-b border-base-300 pb-2 hidden md:block">Categorías</h2>
-                    <ul class="menu bg-base-200 w-full rounded-box mb-6">
-                        <li>
-                            <a href="/proyectos" class="flex justify-between hover:text-primary">
-                                <span>Todos los proyectos</span>
-                                <span class="badge badge-sm">{proyectos.length}</span>
-                            </a>
-                        </li>
-                        {categoriasUnicas.map(([cat, count]) => (
+                    <!-- Contenedor que se oculta en móvil (hidden) y siempre se ve en PC (md:block) -->
+                    <div id="menu-filtros" class="hidden md:block">
+                        <h2 class="text-xl font-bold mb-4 border-b border-base-300 pb-2">Categorías</h2>
+                        <ul class="menu bg-base-200 w-full rounded-box mb-6">
                             <li>
-                                <a href={`/proyectos?categoria=${encodeURIComponent(cat)}`} class="flex justify-between hover:text-primary">
-                                    <span>{cat}</span>
-                                    <span class="badge badge-sm badge-ghost">{count}</span>
+                                <a
+                                    href="/proyectos/"
+                                    data-filtro-link="todos"
+                                    data-filtro-valor="todos"
+                                    class="flex justify-between hover:text-primary"
+                                >
+                                    <span>Todos los proyectos</span>
+                                    <span class="badge badge-sm">{proyectos.length}</span>
                                 </a>
                             </li>
+                            {categoriasUnicas.map(([cat, count]) => (
+                                <li>
+                                    <a
+                                        href={`/proyectos/?categoria=${encodeURIComponent(cat)}`}
+                                        data-filtro-link="categoria"
+                                        data-filtro-valor={cat}
+                                        class="flex justify-between hover:text-primary"
+                                    >
+                                        <span>{cat}</span>
+                                        <span class="badge badge-sm badge-ghost">{count}</span>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+
+                        <!-- Bloque de Herramientas / Tecnologías -->
+                        {herramientasUnicas.length > 0 && (
+                            <>
+                                <h2 class="text-xl font-bold mb-4 border-b border-base-300 pb-2">Herramientas / Stack</h2>
+                                <ul class="menu bg-base-200 w-full rounded-box mb-6">
+                                    {herramientasUnicas.map(([herramienta, count]) => (
+                                        <li>
+                                            <a
+                                                href={`/proyectos/?herramienta=${encodeURIComponent(herramienta)}`}
+                                                data-filtro-link="herramienta"
+                                                data-filtro-valor={herramienta}
+                                                class="flex justify-between hover:text-primary"
+                                            >
+                                                <span>{herramienta}</span>
+                                                <span class="badge badge-sm badge-ghost">{count}</span>
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
+                    </div>
+                </aside>
+
+                <!-- ÁREA PRINCIPAL -->
+                <div class="flex-1">
+                    <div id="info-busqueda" class="hidden mb-6 flex-wrap items-center justify-between gap-3 bg-base-200/70 border border-base-300 rounded-2xl px-4 py-3">
+                        <p class="text-base sm:text-lg">
+                            Mostrando resultados para: <span id="termino-busqueda" class="font-bold text-primary"></span>
+                        </p>
+                        <a href="/proyectos/" class="btn btn-ghost btn-xs sm:btn-sm gap-1">
+                            <Icon name="tabler:x" class="w-4 h-4" />
+                            Limpiar filtros
+                        </a>
+                    </div>
+                    <h2 class="sr-only">Listado de proyectos</h2>
+                    <div id="grid-proyectos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {proyectos.map((proyecto: CollectionEntry<'proyectos'>) => (
+                            <div
+                                class="proyecto-item transition-all duration-300"
+                                data-nombre={proyecto.data.nombre}
+                                data-descripcion={proyecto.data.descripcion}
+                                data-categorias={JSON.stringify(proyecto.data.categorias)}
+                                data-herramientas={JSON.stringify(proyecto.data.herramientas || [])}
+                            >
+                                <ProyectoCard
+                                    titulo={proyecto.data.nombre}
+                                    descripcion={proyecto.data.descripcion}
+                                    imagen={proyecto.data.imagenPrincipal}
+                                    imagenesSecundarias={proyecto.data.imagenesSecundarias}
+                                    categorias={proyecto.data.categorias}
+                                    herramientas={proyecto.data.herramientas}
+                                    urlDemo={proyecto.data.urlDemo}
+                                    urlCodigo={proyecto.data.urlCodigo}
+                                    url={`/proyectos/${proyecto.id}/`}
+                                />
+                            </div>
                         ))}
-                    </ul>
-
-                    <!-- Bloque de Herramientas / Tecnologías -->
-                    {herramientasUnicas.length > 0 && (
-                        <>
-                            <h2 class="text-xl font-bold mb-4 border-b border-base-300 pb-2 hidden md:block">Herramientas / Stack</h2>
-                            <ul class="menu bg-base-200 w-full rounded-box mb-6">
-                                {herramientasUnicas.map(([herramienta, count]) => (
-                                    <li>
-                                        <a href={`/proyectos?herramienta=${encodeURIComponent(herramienta)}`} class="flex justify-between hover:text-primary">
-                                            <span>{herramienta}</span>
-                                            <span class="badge badge-sm badge-ghost">{count}</span>
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
-                    )}
-                </div>
-            </aside>
-
-            <!-- ÁREA PRINCIPAL -->
-            <div class="flex-1">
-                <div id="info-busqueda" class="hidden mb-6 text-lg">
-                    Mostrando resultados para: <span id="termino-busqueda" class="font-bold text-primary"></span>
-                </div>
-                <div id="grid-proyectos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {proyectos.map((proyecto: any) => (
-                        <div
-                            class="proyecto-item transition-all duration-300"
-                            data-nombre={proyecto.data.nombre}
-                            data-descripcion={proyecto.data.descripcion}
-                            data-categorias={JSON.stringify(proyecto.data.categorias)}
-                            data-herramientas={JSON.stringify(proyecto.data.herramientas || [])}
-                        >
-                            <ProyectoCard
-                                titulo={proyecto.data.nombre}
-                                descripcion={proyecto.data.descripcion}
-                                imagen={proyecto.data.imagenPrincipal}
-                                categorias={proyecto.data.categorias}
-                                herramientas={proyecto.data.herramientas}
-                                urlDemo={proyecto.data.urlDemo}
-                                urlCodigo={proyecto.data.urlCodigo}
-                                url={`/proyectos/${proyecto.id}`}
-                            />
-                        </div>
-                    ))}
-                </div>
-                <div id="sin-resultados" class="hidden text-center py-20">
-                    <h3 class="text-2xl font-bold opacity-50">No se encontraron proyectos.</h3>
-                    <p class="opacity-50 mt-2">Intenta con otra palabra, categoría o herramienta.</p>
-                    <a href="/proyectos" class="btn btn-outline mt-6">Ver todos los proyectos</a>
+                    </div>
+                    <div id="sin-resultados" class="hidden text-center py-20">
+                        <h3 class="text-2xl font-bold opacity-50">No se encontraron proyectos.</h3>
+                        <p class="opacity-50 mt-2">Intenta con otra palabra, categoría o herramienta.</p>
+                        <a href="/proyectos/" class="btn btn-outline mt-6">Ver todos los proyectos</a>
+                    </div>
                 </div>
             </div>
-        </div>
+        ) : (
+            <div class="text-center py-16 px-6 bg-base-200 rounded-3xl border border-base-300">
+                <div class="w-16 h-16 bg-primary/15 text-primary rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <Icon name="tabler:briefcase" class="w-9 h-9" />
+                </div>
+                <h2 class="text-2xl font-bold mb-2">Aún no hay proyectos publicados</h2>
+                <p class="opacity-70 max-w-md mx-auto">
+                    Pronto compartiremos nuevos casos de estudio y trabajos realizados en este portafolio.
+                </p>
+                <a href="/#contacto" class="btn btn-primary mt-6">
+                    Contactar
+                </a>
+            </div>
+        )}
     </main>
 </Layout>
-<script is:inline>
-    document.addEventListener('DOMContentLoaded', () => {
-        const normalizar = (texto) => {
-            return texto ? texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() : '';
-        };
+<script>
+    const normalizar = (texto: string | null): string =>
+        texto ? texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() : '';
+
+    const parsearLista = (raw: string | null): string[] => {
+        try {
+            const parsed: unknown = JSON.parse(raw || '[]');
+            return Array.isArray(parsed)
+                ? parsed.filter((item): item is string => typeof item === 'string')
+                : [];
+        } catch {
+            return [];
+        }
+    };
+
+    const proyectos = document.querySelectorAll<HTMLElement>('.proyecto-item');
+    if (proyectos.length > 0) {
         const params = new URLSearchParams(window.location.search);
-        const busquedaOriginal = params.get('q');
-        const busquedaNormalizada = normalizar(busquedaOriginal);
         const categoriaFiltro = params.get('categoria');
+        const categoriaNormalizada = normalizar(categoriaFiltro);
         const herramientaFiltro = params.get('herramienta');
-        const proyectos = document.querySelectorAll('.proyecto-item');
+        const herramientaNormalizada = normalizar(herramientaFiltro);
         const infoBusqueda = document.getElementById('info-busqueda');
         const terminoBusqueda = document.getElementById('termino-busqueda');
         const sinResultados = document.getElementById('sin-resultados');
-        let visibles = 0;
+        const filtroLinks = document.querySelectorAll<HTMLElement>('[data-filtro-link]');
+        const inputsBusqueda = Array.from(
+            document.querySelectorAll<HTMLInputElement>('.input-busqueda-proyectos')
+        );
 
         // --- LÓGICA DEL BOTÓN DE FILTROS EN MÓVIL ---
         const btnFiltros = document.getElementById('btn-filtros');
@@ -144,46 +207,125 @@ const herramientasUnicas = Array.from(herramientasMap.entries()).sort();
         const iconoFiltros = document.getElementById('icono-filtros');
         if (btnFiltros && menuFiltros) {
             btnFiltros.addEventListener('click', () => {
-                menuFiltros.classList.toggle('hidden');
+                const oculto = menuFiltros.classList.toggle('hidden');
+                btnFiltros.setAttribute('aria-expanded', oculto ? 'false' : 'true');
                 if (iconoFiltros) iconoFiltros.classList.toggle('rotate-180');
             });
         }
 
-        if (busquedaOriginal || categoriaFiltro || herramientaFiltro) {
-            infoBusqueda.classList.remove('hidden');
-            terminoBusqueda.textContent = busquedaOriginal ? `"${busquedaOriginal}"` : (categoriaFiltro || herramientaFiltro);
-        }
+        const aplicarFiltros = (busquedaOriginal: string | null) => {
+            const busquedaNormalizada = normalizar(busquedaOriginal);
+            let visibles = 0;
 
-        proyectos.forEach(proyecto => {
-            const nombreProyecto = normalizar(proyecto.getAttribute('data-nombre'));
-            const descripcionProyecto = normalizar(proyecto.getAttribute('data-descripcion'));
-            const categorias = JSON.parse(proyecto.getAttribute('data-categorias') || '[]');
-            const herramientas = JSON.parse(proyecto.getAttribute('data-herramientas') || '[]');
+            // Resaltar filtro activo en la barra lateral
+            const hayFiltroActivo = Boolean(
+                busquedaNormalizada || categoriaNormalizada || herramientaNormalizada
+            );
+            filtroLinks.forEach((link) => {
+                const tipo = link.getAttribute('data-filtro-link');
+                const valorNorm = normalizar(link.getAttribute('data-filtro-valor'));
+                const activo =
+                    (tipo === 'todos' && !hayFiltroActivo) ||
+                    (tipo === 'categoria' && Boolean(categoriaNormalizada) && categoriaNormalizada === valorNorm) ||
+                    (tipo === 'herramienta' && Boolean(herramientaNormalizada) && herramientaNormalizada === valorNorm);
+                link.classList.toggle('menu-active', activo);
+                link.classList.toggle('font-bold', activo);
+                if (activo) {
+                    link.setAttribute('aria-current', 'page');
+                } else {
+                    link.removeAttribute('aria-current');
+                }
+            });
 
-            let coincideBusqueda = true;
-            let coincideCategoria = true;
-            let coincideHerramienta = true;
-
-            if (busquedaNormalizada) {
-                coincideBusqueda = nombreProyecto.includes(busquedaNormalizada) || descripcionProyecto.includes(busquedaNormalizada);
+            if (infoBusqueda && terminoBusqueda) {
+                if (hayFiltroActivo) {
+                    const partes: string[] = [];
+                    if (busquedaNormalizada && busquedaOriginal) partes.push(`"${busquedaOriginal.trim()}"`);
+                    if (categoriaNormalizada && categoriaFiltro) partes.push(`Categoría: ${categoriaFiltro.trim()}`);
+                    if (herramientaNormalizada && herramientaFiltro) partes.push(`Herramienta: ${herramientaFiltro.trim()}`);
+                    terminoBusqueda.textContent = partes.join(' · ');
+                    infoBusqueda.classList.remove('hidden');
+                    infoBusqueda.classList.add('flex');
+                } else {
+                    terminoBusqueda.textContent = '';
+                    infoBusqueda.classList.add('hidden');
+                    infoBusqueda.classList.remove('flex');
+                }
             }
-            if (categoriaFiltro) {
-                coincideCategoria = categorias.includes(categoriaFiltro);
-            }
-            if (herramientaFiltro) {
-                coincideHerramienta = herramientas.includes(herramientaFiltro);
-            }
 
-            if (coincideBusqueda && coincideCategoria && coincideHerramienta) {
-                proyecto.style.display = 'block';
-                visibles++;
+            proyectos.forEach((proyecto) => {
+                const nombreProyecto = normalizar(proyecto.getAttribute('data-nombre'));
+                const descripcionProyecto = normalizar(proyecto.getAttribute('data-descripcion'));
+                const categoriasNorm = parsearLista(proyecto.getAttribute('data-categorias')).map(normalizar);
+                const herramientasNorm = parsearLista(proyecto.getAttribute('data-herramientas')).map(normalizar);
+
+                const textoBuscable = [
+                    nombreProyecto,
+                    descripcionProyecto,
+                    ...categoriasNorm,
+                    ...herramientasNorm,
+                ].join(' ');
+
+                let coincideBusqueda = true;
+                let coincideCategoria = true;
+                let coincideHerramienta = true;
+
+                if (busquedaNormalizada) {
+                    coincideBusqueda = textoBuscable.includes(busquedaNormalizada);
+                }
+                if (categoriaNormalizada) {
+                    coincideCategoria = categoriasNorm.includes(categoriaNormalizada);
+                }
+                if (herramientaNormalizada) {
+                    coincideHerramienta = herramientasNorm.includes(herramientaNormalizada);
+                }
+
+                if (coincideBusqueda && coincideCategoria && coincideHerramienta) {
+                    proyecto.style.display = 'block';
+                    visibles++;
+                } else {
+                    proyecto.style.display = 'none';
+                }
+            });
+
+            if (sinResultados) {
+                sinResultados.classList.toggle('hidden', visibles > 0);
+            }
+        };
+
+        const actualizarUrlBusqueda = (valor: string) => {
+            const url = new URL(window.location.href);
+            const limpio = valor.trim();
+            if (limpio) {
+                url.searchParams.set('q', limpio);
             } else {
-                proyecto.style.display = 'none';
+                url.searchParams.delete('q');
             }
-        });
+            window.history.replaceState(null, '', url);
+        };
 
-        if (visibles === 0) {
-            sinResultados.classList.remove('hidden');
-        }
-    });
+        aplicarFiltros(params.get('q'));
+
+        // Búsqueda en tiempo real desde la barra del encabezado cuando ya estamos en /proyectos/
+        inputsBusqueda.forEach((input) => {
+            input.addEventListener('input', () => {
+                const valor = input.value;
+                inputsBusqueda.forEach((otro) => {
+                    if (otro !== input) otro.value = valor;
+                });
+                aplicarFiltros(valor);
+                actualizarUrlBusqueda(valor);
+            });
+
+            input.form?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const valor = input.value;
+                inputsBusqueda.forEach((otro) => {
+                    if (otro !== input) otro.value = valor;
+                });
+                aplicarFiltros(valor);
+                actualizarUrlBusqueda(valor);
+            });
+        });
+    }
 </script>

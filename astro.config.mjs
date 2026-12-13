@@ -7,7 +7,7 @@ import keystatic from '@keystatic/astro';
 import sitemap from '@astrojs/sitemap';
 import { SITE_URL } from './src/consts';
 
-const isDev = process.env.NODE_ENV !== 'production';
+const isDev = process.argv.slice(2).includes('dev');
 
 export default defineConfig({
     site: SITE_URL,
@@ -18,10 +18,10 @@ export default defineConfig({
             filter: (page) => !page.includes('/keystatic'),
         }),
         icon(),
-        react(),
-// En modo estático (ej. demo en GitHub Pages), Keystatic solo se carga en desarrollo (astro dev).
-// Cuando conectes un adaptador SSR (Netlify/Vercel), puedes descomentar keystatic() para producción.
-        ...(isDev ? [keystatic()] : []),
+// En modo estático, React y Keystatic solo se cargan en desarrollo (astro dev) para no emitir bundle cliente sin uso.
+// - Si usas componentes React en páginas estáticas (sin SSR), deja solo react() fijo y mantén keystatic() dentro de isDev.
+// - Si conectas un adaptador SSR (Netlify/Vercel) para usar /keystatic en producción, deja react() y keystatic() fijos.
+        ...(isDev ? [react(), keystatic()] : []),
     ],
 
     fonts: [
@@ -33,13 +33,13 @@ export default defineConfig({
             options: {
                 variants: [
                     {
-                        src: ['./src/assets/fonts/atkinson-regular.woff'],
+                        src: ['./src/assets/fonts/atkinson-regular.woff2'],
                         weight: 400,
                         style: 'normal',
                         display: 'swap',
                     },
                     {
-                        src: ['./src/assets/fonts/atkinson-bold.woff'],
+                        src: ['./src/assets/fonts/atkinson-bold.woff2'],
                         weight: 700,
                         style: 'normal',
                         display: 'swap',

@@ -1,13 +1,15 @@
 ---
 interface Props {
 	date: Date;
+	class?: string;
 }
-const { date } = Astro.props;
+const { date, class: className } = Astro.props;
 ---
-<time datetime={date.toISOString()} class="opacity-70 text-sm font-medium">
+<time datetime={date.toISOString()} class:list={['text-sm font-medium', className]}>
 	{date.toLocaleDateString('es-MX', {
 		year: 'numeric',
 		month: 'long',
 		day: 'numeric',
+		timeZone: 'UTC',
 	})}
 </time>

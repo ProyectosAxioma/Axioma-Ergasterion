@@ -1,9 +1,10 @@
-import { config, fields, collection } from '@keystatic/core';
+import { config, fields, collection, singleton } from '@keystatic/core';
 import { GITHUB_REPO, SITE_PROPIETARIO } from './src/consts';
-const isProd = import.meta.env.PROD;
+import { OPCIONES_ICONOS_PILARES } from './src/data/sobreNosotros';
+const isProd = Boolean(import.meta.env?.PROD);
 
 export default config({
-// Aqui cambiale dependiendo de tu usuario y la repo, si no, no te deja accerder, revisa consts.ts
+// Aqui cambiale dependiendo de tu usuario y la repo, si no, no te deja acceder, revisa consts.ts
     storage: isProd 
     ? {
         kind: 'github',
@@ -12,6 +13,208 @@ export default config({
     : {
         kind: 'local',
       },
+    singletons: {
+// --- CONFIGURACIÓN DE CONTACTO Y REDES SOCIALES ---
+        contacto: singleton({
+            label: 'Contacto y Redes Sociales',
+            path: 'src/content/configuracion/contacto',
+            format: { contentField: 'content' },
+            schema: {
+                direccion: fields.text({
+                    label: 'Ubicación / Modalidad (Opcional)',
+                    description: 'Texto libre: ciudad, dirección, modalidad de trabajo u horarios. Si lo dejas vacío, no se mostrará.',
+                    multiline: true,
+                }),
+                telefonos: fields.array(
+                    fields.object({
+                        etiqueta: fields.text({
+                            label: 'Etiqueta (Opcional)',
+                            description: 'Ej. Principal, WhatsApp, Estudio, Oficina',
+                        }),
+                        numero: fields.text({
+                            label: 'Número de teléfono / WhatsApp (Obligatorio)',
+                            description: 'Escribe los 10 dígitos (ej. 5500000000). El código de México (+52) se agrega automáticamente; si es de otro país, inclúyelo con +.',
+                            validation: { isRequired: true, length: { min: 10 } },
+                        }),
+                        whatsapp: fields.checkbox({
+                            label: '¿Este número tiene WhatsApp?',
+                            defaultValue: true,
+                        }),
+                        principal: fields.checkbox({
+                            label: '¿Usar como WhatsApp principal (formulario de contacto)?',
+                            defaultValue: false,
+                        }),
+                    }),
+                    {
+                        label: 'Teléfonos / WhatsApp',
+                        description: 'Agrega uno o varios números. Marca uno como principal para el formulario de WhatsApp.',
+                        itemLabel: (props) => {
+                            const etiqueta = props.fields.etiqueta.value;
+                            const numero = props.fields.numero.value || 'Sin número';
+                            const principal = props.fields.principal.value ? ' (Principal)' : '';
+                            return `${etiqueta ? `${etiqueta}: ` : ''}${numero}${principal}`;
+                        },
+                    }
+                ),
+                correo: fields.text({
+                    label: 'Correo electrónico (Opcional)',
+                    description: 'Si lo dejas vacío, no se mostrará en la sección de contacto.',
+                }),
+                redes: fields.object(
+                    {
+                        facebook: fields.text({
+                            label: 'Facebook',
+                            description: 'URL completa (déjalo vacío si no usas Facebook)',
+                        }),
+                        instagram: fields.text({
+                            label: 'Instagram',
+                            description: 'URL completa (déjalo vacío si no usas Instagram)',
+                        }),
+                        tiktok: fields.text({
+                            label: 'TikTok',
+                            description: 'URL completa (déjalo vacío si no usas TikTok)',
+                        }),
+                        x: fields.text({
+                            label: 'X (Twitter)',
+                            description: 'URL completa (déjalo vacío si no usas X)',
+                        }),
+                        youtube: fields.text({
+                            label: 'YouTube',
+                            description: 'URL completa (déjalo vacío si no usas YouTube)',
+                        }),
+                        threads: fields.text({
+                            label: 'Threads',
+                            description: 'URL completa (déjalo vacío si no usas Threads)',
+                        }),
+                        linkedin: fields.text({
+                            label: 'LinkedIn',
+                            description: 'URL completa (déjalo vacío si no usas LinkedIn)',
+                        }),
+                        github: fields.text({
+                            label: 'GitHub',
+                            description: 'URL completa (déjalo vacío si no usas GitHub)',
+                        }),
+                        telegram: fields.text({
+                            label: 'Telegram',
+                            description: 'URL completa (déjalo vacío si no usas Telegram)',
+                        }),
+                        googleMaps: fields.text({
+                            label: 'Google Maps / Perfil de Negocio',
+                            description: 'Enlace a tu ubicación en Google Maps (déjalo vacío si no aplica)',
+                        }),
+                    },
+                    {
+                        label: 'Redes Sociales',
+                        description: 'Solo se mostrarán en el pie de página las redes que tengan un enlace.',
+                    }
+                ),
+                otrasRedes: fields.array(
+                    fields.object({
+                        nombre: fields.text({
+                            label: 'Nombre de la red o enlace',
+                            description: 'Ej. Behance, Dribbble, ArtStation, Sitio secundario',
+                            validation: { isRequired: true, length: { min: 1 } },
+                        }),
+                        url: fields.text({
+                            label: 'Enlace (URL)',
+                            validation: { isRequired: true, length: { min: 1 } },
+                        }),
+                    }),
+                    {
+                        label: 'Otras redes o enlaces adicionales (Opcional)',
+                        description: 'Úsalo si necesitas agregar una red extra o una segunda cuenta.',
+                        itemLabel: (props) => props.fields.nombre.value || 'Enlace adicional',
+                    }
+                ),
+                content: fields.emptyContent({ extension: 'mdx' }),
+            },
+        }),
+// --- CONFIGURACIÓN DE SOBRE MÍ / ESTUDIO ---
+        sobreNosotros: singleton({
+            label: 'Sobre Mí / Estudio',
+            path: 'src/content/configuracion/sobre-nosotros',
+            format: { contentField: 'content' },
+            schema: {
+                titulo: fields.text({
+                    label: 'Título de la sección (Obligatorio)',
+                    validation: { isRequired: true, length: { min: 1 } },
+                }),
+                subtitulo: fields.text({
+                    label: 'Subtítulo (Opcional)',
+                    multiline: true,
+                }),
+                imagen: fields.image({
+                    label: 'Foto de perfil, estudio o espacio de trabajo (Opcional)',
+                    directory: 'src/assets/sobre-nosotros',
+                    publicPath: '../../assets/sobre-nosotros/',
+                }),
+                textoAlternativoImagen: fields.text({
+                    label: 'Descripción de la foto (Opcional)',
+                    description: 'Describe brevemente la foto para accesibilidad y Google.',
+                }),
+                pilares: fields.array(
+                    fields.object({
+                        icono: fields.select({
+                            label: 'Ícono',
+                            options: OPCIONES_ICONOS_PILARES,
+                            defaultValue: 'award',
+                        }),
+                        titulo: fields.text({
+                            label: 'Título del pilar (Obligatorio)',
+                            validation: { isRequired: true, length: { min: 1 } },
+                        }),
+                        descripcion: fields.text({
+                            label: 'Descripción (Obligatorio)',
+                            multiline: true,
+                            validation: { isRequired: true, length: { min: 1 } },
+                        }),
+                    }),
+                    {
+                        label: 'Pilares / Especialidades (Opcional)',
+                        itemLabel: (props) => props.fields.titulo.value || 'Nuevo pilar',
+                    }
+                ),
+                content: fields.mdx({
+                    label: 'Historia y enfoque (texto principal)',
+                    options: {
+                        image: {
+                            directory: 'src/assets/sobre-nosotros',
+                            publicPath: '../../assets/sobre-nosotros/',
+                        },
+                    },
+                }),
+            },
+        }),
+// --- CONFIGURACIÓN DE TÉRMINOS Y CONDICIONES ---
+        terminos: singleton({
+            label: 'Términos y Condiciones',
+            path: 'src/content/configuracion/terminos',
+            format: { contentField: 'content' },
+            schema: {
+                titulo: fields.text({
+                    label: 'Título de la página (Obligatorio)',
+                    validation: { isRequired: true, length: { min: 1 } },
+                }),
+                descripcionSeo: fields.text({
+                    label: 'Descripción corta para buscadores (Opcional)',
+                    multiline: true,
+                }),
+                ultimaActualizacion: fields.text({
+                    label: 'Última actualización (Opcional)',
+                    description: 'Ej. Diciembre 2026',
+                }),
+                content: fields.mdx({
+                    label: 'Contenido de Términos y Condiciones',
+                    options: {
+                        image: {
+                            directory: 'src/assets/terminos',
+                            publicPath: '../../assets/terminos/',
+                        },
+                    },
+                }),
+            },
+        }),
+    },
     collections: {
 // --- COLECCIÓN DE PROYECTOS (PORTFOLIO) ---
         proyectos: collection({

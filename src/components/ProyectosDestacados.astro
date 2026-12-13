@@ -6,6 +6,12 @@ import ProyectoCard from "../components/ProyectoCard.astro";
 const todosLosProyectos = await getCollection("proyectos");
 const proyectosDestacados = todosLosProyectos
     .filter((p) => p.data.destacado)
+    .sort((a, b) => {
+        const fechaA = a.data.fecha ? a.data.fecha.getTime() : 0;
+        const fechaB = b.data.fecha ? b.data.fecha.getTime() : 0;
+        if (fechaB !== fechaA) return fechaB - fechaA;
+        return a.data.nombre.localeCompare(b.data.nombre, "es", { sensitivity: "base" });
+    })
     .slice(0, 3);
 ---
 <section id="proyectos-destacados" class="container mx-auto px-4 max-w-6xl">
@@ -14,7 +20,7 @@ const proyectosDestacados = todosLosProyectos
             <h2 class="text-3xl md:text-4xl font-extrabold mb-2">Proyectos Destacados</h2>
             <p class="text-base-content/70">Una muestra seleccionada de los trabajos más representativos.</p>
         </div>
-        <a href="/proyectos" class="btn btn-ghost gap-2 self-start sm:self-auto">
+        <a href="/proyectos/" class="btn btn-ghost gap-2 self-start sm:self-auto">
             Ver todos los proyectos
             <Icon name="tabler:arrow-right" class="w-5 h-5" />
         </a>
@@ -26,18 +32,19 @@ const proyectosDestacados = todosLosProyectos
                     titulo={proyecto.data.nombre}
                     descripcion={proyecto.data.descripcion}
                     imagen={proyecto.data.imagenPrincipal}
+                    imagenesSecundarias={proyecto.data.imagenesSecundarias}
                     categorias={proyecto.data.categorias}
                     herramientas={proyecto.data.herramientas}
                     urlDemo={proyecto.data.urlDemo}
                     urlCodigo={proyecto.data.urlCodigo}
-                    url={`/proyectos/${proyecto.id}`}
+                    url={`/proyectos/${proyecto.id}/`}
                 />
             ))}
         </div>
     ) : (
         <div class="text-center py-12 bg-base-200 rounded-3xl">
             <p class="opacity-70">Aún no hay proyectos marcados como destacados.</p>
-            <a href="/proyectos" class="btn btn-primary btn-sm mt-4">Ir al catálogo completo</a>
+            <a href="/proyectos/" class="btn btn-primary btn-sm mt-4">Ir al catálogo completo</a>
         </div>
     )}
 </section>

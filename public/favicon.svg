@@ -38,7 +38,7 @@
   <!-- Solapa superior (capa translúcida para dar volumen) -->
   <path d="M96 196 C96 176, 112 160, 132 160 H380 C400 160, 416 176, 416 196 V244 C416 264, 400 280, 380 280 H132 C112 280, 96 264, 96 244 Z" fill="#FFFFFF" opacity="0.16" />
 
-  <!-- Luz volumétrica en la mitad derecha (mismo estilo que Ágora y Kapileio) -->
+  <!-- Luz volumétrica en la mitad derecha -->
   <path d="M256 160 H380 C400 160, 416 176, 416 196 V360 C416 380, 400 396, 380 396 H256 Z" fill="#FFFFFF" opacity="0.10" />
 
   <!-- BROCHE CENTRAL -->
