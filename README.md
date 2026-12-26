@@ -2,7 +2,7 @@
 
 **Axioma Ergasterion** es una plantilla moderna, rápida y personalizable de **Portafolio Profesional / Estudio Creativo** con contacto directo vía **WhatsApp**, **Blog integrado** y panel de administración **Keystatic CMS**, construida con **Astro**, **Tailwind CSS v4** y **DaisyUI v5**.
 
-Desarrollada por **[Proyectos Axioma](https://github.com/Proyectos-axioma/Axioma-Ergasterion)** bajo licencia **MIT**.
+Desarrollada por **[Proyectos Axioma](https://github.com/ProyectosAxioma/Axioma-Ergasterion)** bajo licencia **MIT**.
 
 ---
 
@@ -54,7 +54,7 @@ export const SITE_TITLE = 'Axioma Ergasterion';
 export const SITE_DESCRIPTION = 'Portafolio profesional, casos de estudio y blog.';
 export const SITE_KEYWORDS = 'portafolio, proyectos, casos de estudio, diseño, desarrollo';
 export const SITE_PROPIETARIO = 'Proyectos Axioma'; // Autor por defecto en el blog
-export const GITHUB_REPO = 'Proyectos-axioma/Axioma-Ergasterion'; // usuario/repositorio para Keystatic
+export const GITHUB_REPO = 'ProyectosAxioma/Axioma-Ergasterion'; // usuario/repositorio para Keystatic
 export const SITE_URL = 'https://example.com'; // Dominio final de producción
 export const TEMA_CLARO = 'winter';
 export const TEMA_OSCURO = 'dark';
@@ -125,7 +125,7 @@ Si deseas que el panel `/keystatic` esté disponible en producción (por ejemplo
 Este proyecto se distribuye bajo la **Licencia MIT**. Eres libre de usar, copiar, modificar y distribuir esta plantilla para proyectos personales o comerciales.
 
 ### 🔗 Sobre el enlace de GitHub en el Footer
-En [`src/content/configuracion/contacto.mdx`](./src/content/configuracion/contacto.mdx), el campo `redes.github` apunta por defecto a `https://github.com/Proyectos-axioma/Axioma-Ergasterion`.
+En [`src/content/configuracion/contacto.mdx`](./src/content/configuracion/contacto.mdx), el campo `redes.github` apunta por defecto a `https://github.com/ProyectosAxioma/Axioma-Ergasterion`.
 
 Puedes cambiarlo fácilmente desde Keystatic (en **Contacto y Redes Sociales**) por tu propio perfil o repositorio de GitHub, o dejarlo vacío para ocultar el icono del pie de página.
 
