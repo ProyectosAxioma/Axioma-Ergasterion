@@ -135,7 +135,7 @@ Puedes cambiarlo fácilmente desde Keystatic (en **Contacto y Redes Sociales**) 
 
 ## 🙌 Créditos, Transparencia y Agradecimientos
 
-- Creado y mantenido por **[Proyectos Axioma](https://github.com/Proyectos-axioma/Axioma-Ergasterion)**.
+- Creado y mantenido por **[Proyectos Axioma](https://github.com/ProyectosAxioma/Axioma-Ergasterion)**.
 - Construido inicialmente a partir de la plantilla oficial **[Astro Starter Kit: Blog](https://github.com/withastro/astro/tree/main/examples/blog)** (bajo licencia MIT) y adaptado para incluir portafolio de proyectos y casos de estudio, integración con WhatsApp, Keystatic CMS, Tailwind CSS v4 y DaisyUI v5.
 - El diseño original de la plantilla base de Astro estuvo inspirado en **[Bear Blog](https://github.com/HermanMartinus/bearblog/)** de [Herman Martinus](https://herman.bearblog.dev).
 - 🤖 **Nota sobre el uso de IA:** Durante el desarrollo de esta plantilla se utilizó Inteligencia Artificial para la creación de algunos componentes y revisión del código.
